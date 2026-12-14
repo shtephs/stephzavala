@@ -80,8 +80,10 @@ ${list(T.orgs.list)}`);
 <title>${esc(T.title)} · Stephanie Zavala</title>
 <meta name="description" content="${attr(T.lead)}">
 <link href="${pre}assets/brand.css" rel="stylesheet"/>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","isAccessibleForFree":false,"hasPart":{"@type":"WebPageElement","isAccessibleForFree":false,"cssSelector":"#contenido"}}</script>
+<script>try{if(localStorage.getItem("sz-email-ok")!=="1")document.documentElement.classList.add("gated")}catch(e){}setTimeout(function(){if(!window.szGate)document.documentElement.classList.remove("gated")},4000)</script>
 </head>
-<body>
+<body data-gate="page">
 <a class="skip" href="#contenido">${esc(T.skip)}</a>
 <nav aria-label="Principal" class="site-nav">
 <a class="mark" href="index.html">Stephanie Zavala</a>

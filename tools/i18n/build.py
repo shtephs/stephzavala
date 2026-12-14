@@ -138,7 +138,7 @@ def set_head(soup, lang, p):
     for prop, val in [('og:type', 'website'), ('og:site_name', 'Stephanie Zavala'), ('og:title', soup.title.string),
                       ('og:description', desc), ('og:url', url), ('og:locale', LOCALE[lang][1]),
                       ('og:locale:alternate', LOCALE['en' if lang == 'es' else 'es'][1]),
-                      ('og:image', SITE + 'assets/img/escritorio.jpg')]:
+                      ('og:image', SITE + 'assets/img/portada.jpg')]:
         add(soup.new_tag('meta', attrs={'property': prop, 'content': val}))
     # drop blank lines left behind
     for t in list(head.children):
