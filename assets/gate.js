@@ -1,30 +1,34 @@
-// Email before download: asks for an email before any template download.
-// Every email goes to Steph's Brevo list "Descargas". The window says that downloading means agreeing to her emails. After the first download this browser remembers the visitor.
+// Email gate. Guide pages (<body data-gate="page">) ask for an email before showing their content,
+// and every template download asks for one too. Every email goes to Steph's Brevo list "Descargas".
+// The window says that continuing means agreeing to her emails. After one email, this browser remembers the visitor
+// and nothing is asked again. If Brevo fails, the visitor still gets in.
 (function () {
-  // Brevo sign-up form addresses: Brevo > Marketing > Forms > the form > Share > HTML code,
-  // the action="..." of the <form>. While FORM_ALL is empty, downloads work with no email step.
-  var FORM_ALL = 'https://bc8c9810.sibforms.com/serve/MUIFAI9dtv4figKoxswvzM72kZgWDSWYulGSsRIIGoe9yNwFIb5ixTf_hisPACWP7iA6PWSkD0-p2qT4DoOpLLRsMv4VDcmtc2EPVXBdoU0GmmUmwpwIxwQOKBysa_4cquPxEuFQm3h0-Qtn9tbJqXBcWuYXgFp6tqhUqZxksO1jt7Wgtw72KiHgT3bIKsMiAIvgqjeOtgponzWk-g==';   // form that adds to the list "Descargas" (everyone who downloads)
+  // Brevo sign-up form address: Brevo > Marketing > Forms > the form > Share > HTML code, the action="..." of the <form>.
+  // While FORM_ALL is empty, the site works with no email step.
+  var FORM_ALL = 'https://bc8c9810.sibforms.com/serve/MUIFAI9dtv4figKoxswvzM72kZgWDSWYulGSsRIIGoe9yNwFIb5ixTf_hisPACWP7iA6PWSkD0-p2qT4DoOpLLRsMv4VDcmtc2EPVXBdoU0GmmUmwpwIxwQOKBysa_4cquPxEuFQm3h0-Qtn9tbJqXBcWuYXgFp6tqhUqZxksO1jt7Wgtw72KiHgT3bIKsMiAIvgqjeOtgponzWk-g==';
   var KEY = 'sz-email-ok';
+  var root = document.documentElement;
+  window.szGate = true;
 
   var preview = /[?&]descarga=prueba\b/.test(location.search);
-  if (!FORM_ALL && !preview) return;
+  if (!FORM_ALL && !preview) { root.classList.remove('gated'); return; }
 
-  var en = (document.documentElement.lang || '').slice(0, 2) === 'en';
+  var en = (root.lang || '').slice(0, 2) === 'en';
   var T = en ? {
-    title: 'Before you download',
-    lead: 'Type your email to download the template.',
+    title: 'Before you download', lead: 'Type your email to download the template.',
+    pageTitle: 'Read the full guide', pageLead: 'Type your email to see this page. You only do this once.',
     email: 'Your email',
-    consent: 'By downloading, you agree to receive emails from Stephanie Zavala with new resources and news. You can unsubscribe at any time.',
+    consent: 'By continuing, you agree to receive emails from Stephanie Zavala with new resources and news. You can unsubscribe at any time.',
     privacy: 'Privacy notice', privacyHref: 'privacy.html',
-    go: 'Download', cancel: 'Cancel',
+    go: 'Download', pageGo: 'See the guide', cancel: 'Cancel', home: 'Back to home',
     badEmail: 'Type a valid email.', sending: 'Sending…'
   } : {
-    title: 'Antes de descargar',
-    lead: 'Escribe tu correo para descargar la plantilla.',
+    title: 'Antes de descargar', lead: 'Escribe tu correo para descargar la plantilla.',
+    pageTitle: 'Lee la guía completa', pageLead: 'Escribe tu correo para ver esta página. Solo lo haces una vez.',
     email: 'Tu correo',
-    consent: 'Al descargar aceptas recibir correos de Stephanie Zavala con recursos nuevos y novedades. Puedes darte de baja cuando quieras.',
+    consent: 'Al continuar aceptas recibir correos de Stephanie Zavala con recursos nuevos y novedades. Puedes darte de baja cuando quieras.',
     privacy: 'Aviso de privacidad', privacyHref: 'privacidad.html',
-    go: 'Descargar', cancel: 'Cancelar',
+    go: 'Descargar', pageGo: 'Ver la guía', cancel: 'Cancelar', home: 'Volver al inicio',
     badEmail: 'Escribe un correo válido.', sending: 'Enviando…'
   };
 
@@ -43,28 +47,38 @@
     '<h2 id="gate-title"></h2><p class="gate-lead"></p>' +
     '<label class="gate-label" for="gate-email"></label>' +
     '<input id="gate-email" name="EMAIL" type="email" autocomplete="email" required>' +
-    '<p class="gate-check"><span></span></p>' +
+    '<p class="gate-check"></p>' +
     '<p class="gate-privacy"><a target="_blank" rel="noopener"></a></p>' +
     '<p class="gate-error" role="alert" aria-live="polite"></p>' +
     '<p class="actions"><button class="btn" type="submit"></button><button class="btn ghost" type="button" value="cancel"></button></p>' +
     '</form>';
-  dlg.querySelector('h2').textContent = T.title;
-  dlg.querySelector('.gate-lead').textContent = T.lead;
   dlg.querySelector('.gate-label').textContent = T.email;
-  dlg.querySelector('.gate-check span').textContent = T.consent;
+  dlg.querySelector('.gate-check').textContent = T.consent;
   var priv = dlg.querySelector('.gate-privacy a');
   priv.textContent = T.privacy;
   priv.href = T.privacyHref;
-  var go = dlg.querySelector('button[type=submit]');
-  var cancel = dlg.querySelector('button[value=cancel]');
-  go.textContent = T.go;
-  cancel.textContent = T.cancel;
   document.body.appendChild(dlg);
 
   var form = dlg.querySelector('form');
   var email = form.querySelector('#gate-email');
   var err = form.querySelector('.gate-error');
-  var pending = null;
+  var go = form.querySelector('button[type=submit]');
+  var cancel = form.querySelector('button[value=cancel]');
+  var mode = null;      // 'page' or 'download'
+  var pending = null;   // the download link that opened the window
+
+  function open(m) {
+    mode = m;
+    var page = m === 'page';
+    dlg.querySelector('h2').textContent = page ? T.pageTitle : T.title;
+    dlg.querySelector('.gate-lead').textContent = page ? T.pageLead : T.lead;
+    go.textContent = page ? T.pageGo : T.go;
+    cancel.textContent = page ? T.home : T.cancel;
+    go.disabled = false;
+    err.textContent = '';
+    if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
+    email.focus();
+  }
 
   function download(a) {
     var x = document.createElement('a');
@@ -76,19 +90,28 @@
     x.remove();
   }
 
+  // Guide pages: the window opens right away and cannot be dismissed without an email
+  if (document.body.getAttribute('data-gate') === 'page' && !remembered()) {
+    root.classList.add('gated');
+    open('page');
+  } else {
+    root.classList.remove('gated');
+  }
+
+  dlg.addEventListener('cancel', function (e) { if (mode === 'page') e.preventDefault(); });
+
+  cancel.addEventListener('click', function () {
+    if (mode === 'page') { location.href = 'index.html'; return; }
+    dlg.close();
+  });
+
   document.addEventListener('click', function (e) {
     var a = e.target.closest && e.target.closest('a[download]');
     if (!a || a.hasAttribute('data-gate-ok') || remembered()) return;
     e.preventDefault();
     pending = a;
-    err.textContent = '';
-    go.disabled = false;
-    go.textContent = T.go;
-    if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
-    email.focus();
+    open('download');
   });
-
-  cancel.addEventListener('click', function () { dlg.close(); });
 
   form.addEventListener('submit', function (e) {
     e.preventDefault();
@@ -103,7 +126,8 @@
     var sent = preview ? Promise.resolve() : fetch(FORM_ALL, { method: 'POST', mode: 'no-cors', body: data });
     sent.then(remember, function () {}).then(function () {
       dlg.close();
-      if (pending) download(pending);
+      root.classList.remove('gated');
+      if (mode === 'download' && pending) download(pending);
       pending = null;
     });
   });

@@ -709,3 +709,6 @@ dialog.gate::backdrop { background: rgba(255, 255, 255, 0.85); }
 .legal h2 { font-size: 26px; margin: 44px 0 10px; }
 .legal h2:first-of-type { margin-top: 0; }
 .legal p + p { margin-top: 12px; }
+/* Guide pages before the email: content blurred behind the window */
+html.gated body > *:not(dialog) { filter: blur(7px); pointer-events: none; user-select: none; }
+html.gated, html.gated body { overflow: hidden; }
